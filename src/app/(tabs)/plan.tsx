@@ -4,7 +4,7 @@ import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, Chip, CloseButton, DiscIcon, Icon, Row, Screen, Section, T } from '@/components/ui';
 import { DISCIPLINES } from '@/data/exercises';
-import { PROGRAMS, PROGRAM_BY_ID, WORKOUTS, WORKOUT_BY_ID } from '@/data/programs';
+import { PROGRAMS, WORKOUTS } from '@/data/programs';
 import { addDays, fmtDate, isoWeek, parseYmd, startOfWeek, today, ymd } from '@/lib/dates';
 import { LANG_TAG, pick } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
@@ -13,7 +13,7 @@ import { C } from '@/lib/theme';
 import type { Discipline, Program } from '@/lib/types';
 
 export default function PlanScreen() {
-  const { t, lang, plan, log, program, settings, removePlan, addPlan, stopProgram } = useStore();
+  const { t, lang, plan, log, program, settings, myPlan, removePlan, addPlan, stopProgram, workoutOf, programOf } = useStore();
   const [offset, setOffset] = useState(0);
   const [pickFor, setPickFor] = useState<string | null>(null);
   const monday = addDays(startOfWeek(new Date()), offset * 7);
@@ -21,12 +21,13 @@ export default function PlanScreen() {
 
   const days = Array.from({ length: 7 }, (_, i) => {
     const date = ymd(addDays(monday, i));
-    return { i, date, entries: plan.filter((p) => p.date === date && WORKOUT_BY_ID[p.workout]), logs: log.filter((l) => l.date === date) };
+    return { i, date, entries: plan.filter((p) => p.date === date && workoutOf(p.workout)), logs: log.filter((l) => l.date === date) };
   });
 
-  const active = program ? PROGRAM_BY_ID[program.id] : null;
+  const active = programOf(program?.id);
   const activeWeek = program ? Math.floor((parseYmd(td).getTime() - parseYmd(program.start).getTime()) / (7 * 86400000)) + 1 : 0;
 
+  const mineProgram = programOf(myPlan?.id);
   const mine = (p: Program) => !settings.disciplines.length || settings.disciplines.includes(p.discipline);
   const recommended = PROGRAMS.filter(mine);
   const others = PROGRAMS.filter((p) => !mine(p));
@@ -60,7 +61,8 @@ export default function PlanScreen() {
               </View>
               <View style={{ flex: 1, gap: 6 }}>
                 {d.entries.map((e) => {
-                  const w = WORKOUT_BY_ID[e.workout];
+                  const w = workoutOf(e.workout);
+                  if (!w) return null;
                   const done = d.logs.some((l) => l.workout === e.workout);
                   return (
                     <Pressable
@@ -125,6 +127,21 @@ export default function PlanScreen() {
           />
         </Card>
       ) : null}
+
+      <Section title={t('my.name')}>
+        {mineProgram ? <ProgramRow p={mineProgram} /> : null}
+        <Card style={mineProgram ? undefined : { backgroundColor: C.accentDim, borderColor: C.accent }}>
+          {mineProgram ? null : <T variant="h3">{t('my.cardTitle')}</T>}
+          <T variant="muted">{t(mineProgram ? 'my.rebuildText' : 'my.cardText')}</T>
+          <Button
+            label={t(mineProgram ? 'my.rebuild' : 'my.build')}
+            icon="tune-variant"
+            variant={mineProgram ? 'secondary' : 'primary'}
+            onPress={() => router.push('/builder')}
+            style={{ alignSelf: 'flex-start', marginTop: 4 }}
+          />
+        </Card>
+      </Section>
 
       <Section title={settings.disciplines.length ? t('plan.recommended') : t('plan.programs')}>
         {recommended.map((p) => (

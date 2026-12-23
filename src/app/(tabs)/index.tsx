@@ -4,7 +4,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Mountains } from '@/components/Mountains';
 import { WorkoutCard } from '@/components/WorkoutCard';
 import { Button, Card, Icon, Row, Screen, Section, T, type IconName } from '@/components/ui';
-import { PROGRAM_BY_ID, WORKOUT_BY_ID } from '@/data/programs';
 import { addDays, fmtDate, fmtDuration, startOfWeek, today, ymd } from '@/lib/dates';
 import { LANG_TAG, pick } from '@/lib/i18n';
 import { useStore, weeklyStreak, workoutsThisWeek } from '@/lib/store';
@@ -12,14 +11,18 @@ import { C, DISC_COLOR } from '@/lib/theme';
 import { logTitle, workoutsFor } from '@/lib/workout';
 
 export default function TodayScreen() {
-  const { t, lang, settings, plan, log, program } = useStore();
+  const { t, lang, settings, plan, log, program, workoutOf, programOf } = useStore();
   const now = new Date();
   const h = now.getHours();
   const greeting = h < 10 ? t('today.morning') : h < 18 ? t('today.afternoon') : t('today.evening');
   const td = today();
 
   const doneToday = log.filter((l) => l.date === td);
-  const plannedToday = plan.filter((p) => p.date === td && WORKOUT_BY_ID[p.workout]);
+  const plannedToday = plan.filter((p) => p.date === td).flatMap((p) => {
+    const w = workoutOf(p.workout);
+    return w ? [{ id: p.id, w }] : [];
+  });
+  const active = programOf(program?.id);
   const doneCount = workoutsThisWeek(log);
   const streak = weeklyStreak(log, settings.weeklyGoal);
 
@@ -30,7 +33,7 @@ export default function TodayScreen() {
       i,
       date,
       done: log.some((l) => l.date === date),
-      planned: plan.some((p) => p.date === date),
+      planned: plan.some((p) => p.date === date && workoutOf(p.workout)),
       isToday: date === td,
     };
   });
@@ -92,7 +95,7 @@ export default function TodayScreen() {
 
       <Section title={t('today.planned')}>
         {plannedToday.length ? (
-          plannedToday.map((p) => <WorkoutCard key={p.id} w={WORKOUT_BY_ID[p.workout]} done={doneToday.some((l) => l.workout === p.workout)} />)
+          plannedToday.map((p) => <WorkoutCard key={p.id} w={p.w} done={doneToday.some((l) => l.workout === p.w.id)} />)
         ) : doneToday.length ? (
           <Card style={{ borderColor: C.good }}>
             <Row>
@@ -105,12 +108,17 @@ export default function TodayScreen() {
           <Card>
             <T variant="h3">{t('today.nothing')}</T>
             <T variant="muted">{t('today.nothingHint')}</T>
-            {!program ? <Button label={t('today.programs')} variant="secondary" icon="calendar-month" onPress={() => router.push('/plan')} style={{ alignSelf: 'flex-start', marginTop: 4 }} /> : null}
+            {!program ? (
+              <View style={{ alignItems: 'flex-start', gap: 8, marginTop: 4 }}>
+                <Button label={t('my.build')} icon="tune-variant" onPress={() => router.push('/builder')} />
+                <Button label={t('today.programs')} variant="secondary" icon="calendar-month" onPress={() => router.push('/plan')} />
+              </View>
+            ) : null}
           </Card>
         )}
-        {program && PROGRAM_BY_ID[program.id] ? (
+        {active ? (
           <T variant="small">
-            {t('plan.active')}: {pick(PROGRAM_BY_ID[program.id].name, lang)}
+            {t('plan.active')}: {pick(active.name, lang)}
           </T>
         ) : null}
       </Section>

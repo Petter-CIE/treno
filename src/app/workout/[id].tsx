@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, Pressable, View } from 'react-native';
 import { ExerciseAnimation } from '@/components/ExerciseAnimation';
 import { Button, Card, CloseButton, DiscBadge, Icon, Row, Screen, T, Wrap } from '@/components/ui';
-import { WORKOUT_BY_ID } from '@/data/programs';
 import { fmtDate, today } from '@/lib/dates';
 import { LANG_TAG, pick } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
@@ -12,8 +11,8 @@ import { blockTitle, itemText, workoutEquipment } from '@/lib/workout';
 
 export default function WorkoutDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t, lang, addPlan, settings } = useStore();
-  const w = WORKOUT_BY_ID[id];
+  const { t, lang, addPlan, settings, workoutOf } = useStore();
+  const w = workoutOf(id);
   if (!w) return <Screen title="?" />;
   const eq = workoutEquipment(w) as Equipment[];
   const missing = eq.filter((e) => settings.onboarded && !settings.equipment.includes(e));

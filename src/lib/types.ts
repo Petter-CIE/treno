@@ -63,6 +63,32 @@ export interface Program {
   weekly?: string[][];
 }
 
+export type Goal = 'strength' | 'muscle' | 'fitness' | 'health';
+export type SessionKind = 'full' | 'upper' | 'lower' | 'push' | 'pull' | 'legs' | 'cond' | 'cardio' | 'mob';
+
+/** One session of the personal plan. Exercises are stored, so an app update does not change a running plan. */
+export interface MySession {
+  id: string;
+  kind: SessionKind;
+  /** A, B… when the week has more sessions of the same kind */
+  variant?: string;
+  discipline: Discipline;
+  blocks: Block[];
+  minutes: number;
+}
+
+/** Plan built from the user's answers (src/lib/planner.ts). */
+export interface MyPlan {
+  id: string; // my-…
+  createdAt: number;
+  goal: Goal;
+  level: Level;
+  equipment: Equipment[];
+  days: number[]; // 0 = Monday
+  weeks: number;
+  sessions: MySession[];
+}
+
 export interface PlanEntry {
   id: string;
   date: string; // YYYY-MM-DD
