@@ -24,6 +24,7 @@ function Root() {
       <Stack.Screen name="timer" options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: 'fade' }} />
       <Stack.Screen name="summary" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
       <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal' }} />
+      <Stack.Screen name="builder" options={{ presentation: 'fullScreenModal' }} />
       <Stack.Screen name="custom" options={{ presentation: 'modal' }} />
       <Stack.Screen name="account" options={{ presentation: 'modal' }} />
     </Stack>

@@ -8,6 +8,7 @@ Mobilní aplikace pro Android a iOS (Expo / React Native) pro plánování a ved
 
 - **Úvodní nastavení** – disciplíny, vybavení (vč. vlastních kettlebellů), tréninkové dny, týdenní cíl.
 - **Dnes** – dnešní trénink, týdenní přehled, série splněných týdnů, rychlý start (Tabata, EMOM, AMRAP, vlastní).
+- **Můj plán** – osobní plán podle cíle (síla, svaly, kondice, zdraví), zkušeností, vybavení a tréninkových dnů. Sestaví se přímo v telefonu podle pevných pravidel, bez serveru.
 - **Plán** – týdenní kalendář, ruční přidávání tréninků, 10 hotových programů (posilovna, PPL, doma, první shyb, kalistenika, od nuly na 5 km, kettlebell, HIIT, mobilita).
 - **Časovač** – série s pauzami, EMOM, AMRAP s počítáním kol, intervaly, běh/chůze, souvislé kardio. Hlasový trenér v jazyce appky, vibrace, displej nezhasne.
 - **Knihovna cviků** – 70 cviků s vlastními animacemi (plynulé, na grafickém vlákně přes Reanimated, zvýrazněné pracující svaly, šipky směru a tempo) a popisem techniky, filtr a vyhledávání.
@@ -25,6 +26,7 @@ npx tsc --noEmit        # typecheck
 npx expo lint           # lint
 npx tsx scripts/check-data.ts   # kontrola obsahu (cviky, tréninky, programy, animace)
 npx tsx --tsconfig tsconfig.json scripts/check-locales.ts   # kontrola překladů
+npx tsx --tsconfig tsconfig.json scripts/check-planner.ts   # osobní plán pro všechny kombinace odpovědí (--print vypíše ukázky)
 ```
 
 ## Build a publikace
@@ -47,7 +49,9 @@ src/app/            obrazovky (Expo Router)
   summary.tsx       uložení tréninku do deníku
   custom.tsx        vlastní časovač
   onboarding.tsx    úvodní nastavení
+  builder.tsx       průvodce osobním plánem
 src/data/           cviky, tréninky, programy
+src/lib/planner.ts  pravidla osobního plánu (výběr cviků, série, rozložení týdne)
 src/lib/figure.ts   kostra a pohyb (spline mezi klíčovými pozicemi), figureDraw.ts – tvar postavy, svaly, rekvizity
 src/lib/            store (stav + persistence + záloha), sync (slučování dat), supabase, i18n, logika tréninku, jednotky, data
 src/components/     UI komponenty, grafy

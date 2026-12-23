@@ -8,7 +8,7 @@ import { sendPlanToWatch, watchSyncOn, wear } from '@/lib/wear';
 
 /** Settings group for the Wear OS watch link. Renders nothing where the link doesn't exist (iOS, web, Expo Go). */
 export function WatchSettings() {
-  const { t, plan, log, settings, lang, updateSettings } = useStore();
+  const { t, plan, log, settings, lang, updateSettings, workoutOf } = useStore();
   const [watches, setWatches] = useState<string[] | null>(null);
   const on = watchSyncOn(settings);
 
@@ -26,7 +26,7 @@ export function WatchSettings() {
       Alert.alert(t('set.gWatch'), t('set.watchMissing'));
       return;
     }
-    const ok = await sendPlanToWatch({ plan, log, settings, lang, t });
+    const ok = await sendPlanToWatch({ plan, log, settings, lang, t, workoutOf });
     Alert.alert(t('set.gWatch'), ok ? t('set.watchSent') : t('set.watchMissing'));
   };
 

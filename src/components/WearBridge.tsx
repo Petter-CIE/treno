@@ -5,11 +5,13 @@ import { logFromWatch, sendPlanToWatch, wear as VardeWear, type WatchLog } from 
 
 /** Keeps the Wear OS watch in sync: sends upcoming workouts, takes in workouts finished on the watch. */
 export function WearBridge() {
-  const { ready, plan, log, settings, lang, t, addLog } = useStore();
+  const { ready, plan, log, settings, lang, t, addLog, workoutOf } = useStore();
   const addRef = useRef(addLog);
+  const findRef = useRef(workoutOf);
   useEffect(() => {
     addRef.current = addLog;
-  }, [addLog]);
+    findRef.current = workoutOf;
+  }, [addLog, workoutOf]);
 
   // incoming logs: live while the app runs, plus anything that arrived meanwhile
   useEffect(() => {
@@ -17,8 +19,7 @@ export function WearBridge() {
     const mod = VardeWear;
     const take = (json: string) => {
       try {
-        const entry = logFromWatch(JSON.parse(json) as WatchLog);
-        if (entry) addRef.current(entry);
+        addRef.current(logFromWatch(JSON.parse(json) as WatchLog, findRef.current));
       } catch {
         // malformed item – ignore
       }
@@ -37,10 +38,10 @@ export function WearBridge() {
   useEffect(() => {
     if (!VardeWear || !ready) return;
     const h = setTimeout(() => {
-      sendPlanToWatch({ plan, log, settings, lang, t });
+      sendPlanToWatch({ plan, log, settings, lang, t, workoutOf });
     }, 1500);
     return () => clearTimeout(h);
-  }, [ready, plan, log, settings, lang, t]);
+  }, [ready, plan, log, settings, lang, t, workoutOf]);
 
   return null;
 }

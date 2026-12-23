@@ -1,6 +1,5 @@
 import VardeWear from '../../modules/varde-wear';
 import { EXERCISE_BY_ID } from '@/data/exercises';
-import { WORKOUT_BY_ID } from '@/data/programs';
 import { addDays, fmtDate, today, ymd } from './dates';
 import { LANG_TAG, pick, type Key } from './i18n';
 import type { Discipline, Lang, LogEntry, LoggedSet, PlanEntry, Settings, Workout } from './types';
@@ -61,15 +60,17 @@ export interface WatchLog {
 
 type TFn = (key: Key, vars?: Record<string, string | number>) => string;
 
+type FindWorkout = (id: string | undefined) => Workout | undefined;
+
 const MAX_WORKOUTS = 10;
 
-export function buildWatchPayload(args: { plan: PlanEntry[]; log: LogEntry[]; settings: Settings; lang: Lang; t: TFn }): WatchPayload {
-  const { plan, log, settings, lang, t } = args;
+export function buildWatchPayload(args: { plan: PlanEntry[]; log: LogEntry[]; settings: Settings; lang: Lang; t: TFn; workoutOf: FindWorkout }): WatchPayload {
+  const { plan, log, settings, lang, t, workoutOf } = args;
   const tag = LANG_TAG[lang];
   const picked: { w: Workout; sub: string }[] = [];
   const seen = new Set<string>();
   const add = (id: string | undefined, sub: string) => {
-    const w = id ? WORKOUT_BY_ID[id] : undefined;
+    const w = workoutOf(id);
     if (!w || seen.has(w.id) || picked.length >= MAX_WORKOUTS) return;
     seen.add(w.id);
     picked.push({ w, sub });
@@ -122,10 +123,11 @@ export function buildWatchPayload(args: { plan: PlanEntry[]; log: LogEntry[]; se
 }
 
 /** Turn a watch result into a log entry (same shape as the phone's own summary screen). */
-export function logFromWatch(raw: WatchLog): (Omit<LogEntry, 'id'> & { id: string }) | null {
-  const w = WORKOUT_BY_ID[raw.w];
-  if (!w) return null;
-  const sets: LoggedSet[] = loggableItems(w).map((i) => {
+export function logFromWatch(raw: WatchLog, workoutOf: FindWorkout): Omit<LogEntry, 'id'> & { id: string } {
+  const w = workoutOf(raw.w);
+  // the plan may have been rebuilt while the watch still had the old one – keep the workout anyway
+  const items: ReturnType<typeof loggableItems> = w ? loggableItems(w) : [...new Set(raw.sets.map((s) => s.ex))].map((ex) => ({ ex, reps: 0, sets: 0 }));
+  const sets: LoggedSet[] = items.map((i) => {
     const done = raw.sets.filter((s) => s.ex === i.ex);
     if (!done.length) return { ex: i.ex, reps: i.reps, sets: i.sets, seconds: i.seconds };
     const kgs = done.map((s) => s.kg).filter((k): k is number => !!k);
@@ -142,9 +144,9 @@ export function logFromWatch(raw: WatchLog): (Omit<LogEntry, 'id'> & { id: strin
     id: raw.id,
     date: raw.end ? ymd(new Date(raw.end)) : today(),
     finishedAt: raw.end || new Date().toISOString(),
-    workout: w.id,
-    discipline: w.discipline,
-    title: raw.title || w.id,
+    workout: raw.w,
+    discipline: w?.discipline ?? raw.disc,
+    title: raw.title || raw.w,
     durationSec: Math.max(0, Math.round(raw.dur)),
     sets,
     rpe: raw.rpe,

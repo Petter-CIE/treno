@@ -8,7 +8,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { ExerciseAnimation, hasAnimation } from '@/components/ExerciseAnimation';
 import { Icon, Row, T, Txt } from '@/components/ui';
-import { WORKOUT_BY_ID } from '@/data/programs';
 import { fmtDuration } from '@/lib/dates';
 import { LANG_TAG, pick } from '@/lib/i18n';
 import { session } from '@/lib/session';
@@ -22,10 +21,11 @@ const STROKE = 14;
 export default function TimerScreen() {
   useKeepAwake();
   const { w: wid } = useLocalSearchParams<{ w: string }>();
-  const { t, lang, settings } = useStore();
+  const { t, lang, settings, workoutOf } = useStore();
   const insets = useSafeAreaInsets();
 
-  const workout = useMemo(() => (wid === 'custom' ? session.takeWorkout() : WORKOUT_BY_ID[wid]), [wid]);
+  // fixed for the whole session – a backup arriving mid-workout must not swap it
+  const [workout] = useState(() => (wid === 'custom' ? session.takeWorkout() : workoutOf(wid)));
   const steps = useMemo(() => (workout ? buildSteps(workout, lang, t) : []), [workout, lang, t]);
 
   const [idx, setIdx] = useState(0);

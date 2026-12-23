@@ -2,14 +2,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
-import { PROGRAM_BY_ID, programSessionsForWeek } from '@/data/programs';
+import { programSessionsForWeek } from '@/data/programs';
 import { addDays, parseYmd, startOfWeek, today, uid, weekdayMon, ymd } from './dates';
 import { translate, type Key } from './i18n';
 import { deviceLang } from './locale';
+import { findProgram, findWorkout, planContent } from './planner';
 import { googleIdToken, googleSignOut } from './google';
 import { supabase } from './supabase';
 import { fingerprint, merge, type ActiveProgram, type Data } from './sync';
-import type { Lang, LogEntry, PlanEntry, Settings } from './types';
+import type { Lang, LogEntry, MyPlan, PlanEntry, Program, Settings, Workout } from './types';
 
 const KEY = 'varde:v1';
 
@@ -39,7 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   equipV: 2,
 };
 
-const EMPTY: Data = { settings: DEFAULT_SETTINGS, plan: [], log: [], program: null };
+const EMPTY: Data = { settings: DEFAULT_SETTINGS, plan: [], log: [], program: null, myPlan: null };
 
 interface Store extends Data {
   ready: boolean;
@@ -49,6 +50,10 @@ interface Store extends Data {
   addPlan: (date: string, workout: string) => void;
   removePlan: (id: string) => void;
   startProgram: (programId: string) => void;
+  startMyPlan: (plan: MyPlan) => void;
+  /** built-in or from the personal plan */
+  workoutOf: (id: string | undefined) => Workout | undefined;
+  programOf: (id: string | undefined) => Program | undefined;
   stopProgram: () => void;
   /** pass an id to make the add idempotent (watch logs) */
   addLog: (entry: Omit<LogEntry, 'id'> & { id?: string }) => void;
@@ -82,6 +87,31 @@ function tombstone(d: Data, ids: string[]): Record<string, number> {
   const deleted = { ...d.deleted };
   for (const id of ids) deleted[id] = at;
   return deleted;
+}
+
+/** Put a program's sessions on the user's training days, replacing the rest of the previous program. */
+function schedule(d: Data, program: Program): Data {
+  const now = new Date();
+  // start this week if there is still a training day left, otherwise next Monday
+  const days = pickDays(d.settings.trainingDays, program.perWeek);
+  const thisMonday = startOfWeek(now);
+  const hasDayLeft = days.some((wd) => ymd(addDays(thisMonday, wd)) >= today());
+  const start = hasDayLeft ? thisMonday : addDays(thisMonday, 7);
+  const entries: PlanEntry[] = [];
+  let n = 0;
+  for (let w = 0; w < program.weeks; w++) {
+    const sessions = programSessionsForWeek(program, w);
+    days.forEach((wd, i) => {
+      const date = ymd(addDays(start, w * 7 + wd));
+      if (date < today()) return;
+      const workout = program.weekly ? sessions[i % sessions.length] : sessions[n % sessions.length];
+      n++;
+      entries.push({ id: uid(), date, workout, programId: program.id });
+    });
+  }
+  const drop = d.plan.filter((p) => p.programId && p.date >= today());
+  const plan = d.plan.filter((p) => !drop.includes(p));
+  return { ...d, plan: [...plan, ...entries], program: { id: program.id, start: ymd(start) }, programAt: Date.now(), deleted: tombstone(d, drop.map((p) => p.id)) };
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -146,29 +176,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const startProgram = useCallback((programId: string) => {
     setData((d) => {
-      const program = PROGRAM_BY_ID[programId];
-      if (!program) return d;
-      const now = new Date();
-      // start this week if there is still a training day left, otherwise next Monday
-      const days = pickDays(d.settings.trainingDays, program.perWeek);
-      const thisMonday = startOfWeek(now);
-      const hasDayLeft = days.some((wd) => ymd(addDays(thisMonday, wd)) >= today());
-      const start = hasDayLeft ? thisMonday : addDays(thisMonday, 7);
-      const entries: PlanEntry[] = [];
-      let n = 0;
-      for (let w = 0; w < program.weeks; w++) {
-        const sessions = programSessionsForWeek(program, w);
-        days.forEach((wd, i) => {
-          const date = ymd(addDays(start, w * 7 + wd));
-          if (date < today()) return;
-          const workout = program.weekly ? sessions[i % sessions.length] : sessions[n % sessions.length];
-          n++;
-          entries.push({ id: uid(), date, workout, programId });
-        });
-      }
-      const drop = d.plan.filter((p) => p.programId && p.date >= today());
-      const plan = d.plan.filter((p) => !drop.includes(p));
-      return { ...d, plan: [...plan, ...entries], program: { id: programId, start: ymd(start) }, programAt: Date.now(), deleted: tombstone(d, drop.map((p) => p.id)) };
+      const program = findProgram(programId, planContent(d.myPlan));
+      return program ? schedule(d, program) : d;
+    });
+  }, []);
+
+  /** Save the personal plan, start it, and make the weekly goal match its number of days. */
+  const startMyPlan = useCallback((myPlan: MyPlan) => {
+    const program = planContent(myPlan).program;
+    if (!program) return;
+    setData((d) => {
+      const settings = { ...d.settings, trainingDays: myPlan.days, weeklyGoal: myPlan.days.length, onboarded: true };
+      return schedule({ ...d, myPlan, settings, settingsAt: Date.now() }, program);
     });
   }, []);
 
@@ -299,9 +318,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
   }, [signOut]);
 
+  const my = useMemo(() => planContent(data.myPlan), [data.myPlan]);
+  const workoutOf = useCallback((id: string | undefined) => findWorkout(id, my), [my]);
+  const programOf = useCallback((id: string | undefined) => findProgram(id, my), [my]);
+
   const value = useMemo<Store>(
-    () => ({ ...data, ready, lang, t, updateSettings, addPlan, removePlan, startProgram, stopProgram, addLog, deleteLog, resetAll, account, sendCode, verifyCode, signInGoogle, syncNow, signOut, deleteAccount }),
-    [data, ready, lang, t, updateSettings, addPlan, removePlan, startProgram, stopProgram, addLog, deleteLog, resetAll, account, sendCode, verifyCode, signInGoogle, syncNow, signOut, deleteAccount],
+    () => ({ ...data, ready, lang, t, updateSettings, addPlan, removePlan, startProgram, startMyPlan, workoutOf, programOf, stopProgram, addLog, deleteLog, resetAll, account, sendCode, verifyCode, signInGoogle, syncNow, signOut, deleteAccount }),
+    [data, ready, lang, t, updateSettings, addPlan, removePlan, startProgram, startMyPlan, workoutOf, programOf, stopProgram, addLog, deleteLog, resetAll, account, sendCode, verifyCode, signInGoogle, syncNow, signOut, deleteAccount],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

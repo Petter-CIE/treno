@@ -2,17 +2,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Alert } from 'react-native';
 import { WorkoutCard } from '@/components/WorkoutCard';
 import { Button, Card, CloseButton, DiscBadge, Screen, Section, T, Wrap } from '@/components/ui';
-import { PROGRAM_BY_ID, WORKOUT_BY_ID } from '@/data/programs';
 import { pick } from '@/lib/i18n';
 import { pickDays, useStore } from '@/lib/store';
 
 export default function ProgramDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t, lang, startProgram, program, settings } = useStore();
-  const p = PROGRAM_BY_ID[id];
+  const { t, lang, startProgram, program, settings, programOf, workoutOf } = useStore();
+  const p = programOf(id);
   if (!p) return <Screen title="?" />;
   const ids = p.weekly ? p.weekly.flat() : p.sessions;
-  const unique = [...new Set(ids)].map((x) => WORKOUT_BY_ID[x]).filter(Boolean);
+  const unique = [...new Set(ids)].map(workoutOf).filter((w) => !!w);
   const days = pickDays(settings.trainingDays, p.perWeek).map((d) => t(`wd.${d}` as 'wd.0')).join(', ');
   const isActive = program?.id === p.id;
 
