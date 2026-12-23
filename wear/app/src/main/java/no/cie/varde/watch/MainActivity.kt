@@ -111,7 +111,7 @@ internal class Session(val workout: Workout, val plan: Plan) {
         endsAt = if (s.kind != "manual" && s.seconds > 0) System.currentTimeMillis() + s.seconds * 1000L else 0L
         if (s.kind == "manual" && s.ex != null) {
             if (s.ex !in reps) reps[s.ex] = s.reps ?: 10
-            if (s.ex !in kg) plan.ex[s.ex]?.let { kg[s.ex] = it.kg }
+            if (s.ex !in kg) (s.kg ?: plan.ex[s.ex]?.kg)?.let { kg[s.ex] = it }
         }
     }
 

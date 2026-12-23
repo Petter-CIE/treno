@@ -318,7 +318,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
   }, [signOut]);
 
-  const my = useMemo(() => planContent(data.myPlan), [data.myPlan]);
+  const { unit, bells } = data.settings;
+  const date = today();
+  const my = useMemo(() => planContent(data.myPlan, { log: data.log, settings: { unit, bells }, today: date }), [data.myPlan, data.log, unit, bells, date]);
   const workoutOf = useCallback((id: string | undefined) => findWorkout(id, my), [my]);
   const programOf = useCallback((id: string | undefined) => findProgram(id, my), [my]);
 

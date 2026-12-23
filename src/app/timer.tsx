@@ -26,7 +26,7 @@ export default function TimerScreen() {
 
   // fixed for the whole session – a backup arriving mid-workout must not swap it
   const [workout] = useState(() => (wid === 'custom' ? session.takeWorkout() : workoutOf(wid)));
-  const steps = useMemo(() => (workout ? buildSteps(workout, lang, t) : []), [workout, lang, t]);
+  const steps = useMemo(() => (workout ? buildSteps(workout, lang, t, settings.unit) : []), [workout, lang, t, settings.unit]);
 
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -37,6 +37,8 @@ export default function TimerScreen() {
   const pausedMs = useRef(0);
   const pausedAt = useRef<number | null>(null);
   const finished = useRef(false);
+  /** steps finished, not skipped */
+  const doneSteps = useRef(new Set<number>());
 
   const say = useCallback(
     (text: string, rate = 1) => {
@@ -77,16 +79,26 @@ export default function TimerScreen() {
         buzz(true);
       } else Speech.stop();
       const durationSec = Math.round((Date.now() - startedAt.current - pausedMs.current) / 1000);
-      session.setResult({ workout, durationSec, rounds: rounds || undefined, completed });
+      const doneSets: Record<string, number> = {};
+      for (const i of doneSteps.current) {
+        const s = steps[i];
+        if (s?.ex && (s.kind === 'manual' || s.kind === 'work')) doneSets[s.ex] = (doneSets[s.ex] ?? 0) + 1;
+      }
+      session.setResult({ workout, durationSec, rounds: rounds || undefined, completed, doneSets });
       router.replace('/summary');
     },
-    [workout, rounds, say, buzz, t],
+    [workout, steps, rounds, say, buzz, t],
   );
 
   const goNext = useCallback(() => {
     if (idx >= steps.length - 1) finish(true);
     else setIdx(idx + 1);
   }, [idx, steps.length, finish]);
+
+  const completeStep = () => {
+    doneSteps.current.add(idx);
+    goNext();
+  };
 
   const togglePause = () => {
     if (paused) {
@@ -151,7 +163,7 @@ export default function TimerScreen() {
           setRounds((n) => n + 1);
           buzz();
         }}
-        onDone={goNext}
+        onDone={completeStep}
         say={say}
         buzz={buzz}
       />
@@ -166,7 +178,7 @@ export default function TimerScreen() {
       ) : null}
 
       {step.kind === 'manual' ? (
-        <Pressable style={st.doneBtn} onPress={goNext} accessibilityRole="button">
+        <Pressable style={st.doneBtn} onPress={completeStep} accessibilityRole="button">
           <Icon name="check" size={28} color={C.onGood} />
           <Txt style={st.doneText}>{t('timer.setDone')}</Txt>
         </Pressable>

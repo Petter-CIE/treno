@@ -13,6 +13,8 @@ data class Step(
     val name: String?,
     val reps: Int?,
     val items: List<String>,
+    /** suggested weight for this workout, kg (personal plan) */
+    val kg: Double? = null,
 )
 
 data class Workout(
@@ -59,6 +61,7 @@ data class Plan(
                             name = s.optString("n").ifEmpty { null },
                             reps = if (s.has("r")) s.optInt("r") else null,
                             items = if (items == null) emptyList() else (0 until items.length()).map { items.getString(it) },
+                            kg = if (s.has("kg")) s.optDouble("kg") else null,
                         )
                     },
                 )
