@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { useStore } from '@/lib/store';
-import { logFromWatch, sendPlanToWatch, wear as VardeWear, type WatchLog } from '@/lib/wear';
+import { logFromWatch, type WatchLog } from '@/lib/watchLog';
+import { sendPlanToWatch, wear as VardeWear } from '@/lib/wear';
 
 /** Keeps the Wear OS watch in sync: sends upcoming workouts, takes in workouts finished on the watch. */
 export function WearBridge() {

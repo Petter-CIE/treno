@@ -1,8 +1,8 @@
 import VardeWear from '../../modules/varde-wear';
 import { EXERCISE_BY_ID } from '@/data/exercises';
-import { addDays, fmtDate, today, ymd } from './dates';
+import { addDays, fmtDate, ymd } from './dates';
 import { LANG_TAG, pick, type Key } from './i18n';
-import type { Discipline, Lang, LogEntry, LoggedSet, PlanEntry, Settings, Workout } from './types';
+import type { Discipline, Lang, LogEntry, PlanEntry, Settings, Workout } from './types';
 import { buildSteps, exName, lastWeightKg, loggableItems, workoutsFor } from './workout';
 
 /**
@@ -18,6 +18,8 @@ export interface WatchStep {
   /** exercise name (manual steps) */
   n?: string;
   r?: number;
+  /** suggested weight for this workout, kg (personal plan); otherwise the exercise's last weight */
+  kg?: number;
   items?: string[];
 }
 export interface WatchWorkout {
@@ -42,20 +44,6 @@ export interface WatchPayload {
   unit: 'kg' | 'lb';
   workouts: WatchWorkout[];
   ex: Record<string, WatchExercise>;
-}
-
-/** What the watch sends back for a finished workout. */
-export interface WatchLog {
-  id: string;
-  w: string;
-  title: string;
-  disc: Discipline;
-  start: string;
-  end: string;
-  dur: number;
-  rpe?: number;
-  done: boolean;
-  sets: { ex: string; reps: number; kg?: number }[];
 }
 
 type TFn = (key: Key, vars?: Record<string, string | number>) => string;
@@ -95,7 +83,7 @@ export function buildWatchPayload(args: { plan: PlanEntry[]; log: LogEntry[]; se
       const e = EXERCISE_BY_ID[it.ex];
       if (!e?.weighted || ex[it.ex]) continue;
       ex[it.ex] = {
-        kg: lastWeightKg(it.ex, log, settings),
+        kg: it.auto?.kg ?? lastWeightKg(it.ex, log, settings),
         inc: imperial ? 5 : e.equipment === 'barbell' || e.equipment === 'machine' ? 2.5 : e.equipment === 'dumbbell' ? 1 : 2.5,
         bells: e.equipment === 'kettlebell' && settings.bells.length ? [...settings.bells].sort((a, b) => a - b) : undefined,
       };
@@ -114,43 +102,13 @@ export function buildWatchPayload(args: { plan: PlanEntry[]; log: LogEntry[]; se
         ex: s.ex,
         n: s.kind === 'manual' && s.ex ? exName(s.ex, lang) : undefined,
         r: s.reps,
+        kg: s.kind === 'manual' ? s.kg : undefined,
         items: s.items,
       })),
     };
   });
 
   return { v: 1, lang, unit: imperial ? 'lb' : 'kg', workouts, ex };
-}
-
-/** Turn a watch result into a log entry (same shape as the phone's own summary screen). */
-export function logFromWatch(raw: WatchLog, workoutOf: FindWorkout): Omit<LogEntry, 'id'> & { id: string } {
-  const w = workoutOf(raw.w);
-  // the plan may have been rebuilt while the watch still had the old one – keep the workout anyway
-  const items: ReturnType<typeof loggableItems> = w ? loggableItems(w) : [...new Set(raw.sets.map((s) => s.ex))].map((ex) => ({ ex, reps: 0, sets: 0 }));
-  const sets: LoggedSet[] = items.map((i) => {
-    const done = raw.sets.filter((s) => s.ex === i.ex);
-    if (!done.length) return { ex: i.ex, reps: i.reps, sets: i.sets, seconds: i.seconds };
-    const kgs = done.map((s) => s.kg).filter((k): k is number => !!k);
-    return {
-      ex: i.ex,
-      reps: Math.round(done.reduce((a, s) => a + s.reps, 0) / done.length),
-      sets: done.length,
-      seconds: i.seconds,
-      weightKg: kgs.length ? Math.max(...kgs) : undefined,
-      detail: done.map((s) => ({ reps: s.reps, kg: s.kg })),
-    };
-  });
-  return {
-    id: raw.id,
-    date: raw.end ? ymd(new Date(raw.end)) : today(),
-    finishedAt: raw.end || new Date().toISOString(),
-    workout: raw.w,
-    discipline: w?.discipline ?? raw.disc,
-    title: raw.title || raw.w,
-    durationSec: Math.max(0, Math.round(raw.dur)),
-    sets,
-    rpe: raw.rpe,
-  };
 }
 
 /** The phone side of the watch link; null on iOS, web and Expo Go. */

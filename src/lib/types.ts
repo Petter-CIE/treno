@@ -27,10 +27,23 @@ export interface Exercise {
   cues: Record<BaseLang, string[]> & Partial<Record<ExtraLang, string[]>>;
 }
 
+/** Why the target is what it is (src/lib/progress.ts). */
+export type Why = 'start' | 'seed' | 'reps' | 'weight' | 'again' | 'lighter' | 'back' | 'top';
+
+/** Automatic progression: worked out from the log whenever the personal plan is shown, never stored in the plan. */
+export interface Auto {
+  /** reps (seconds) the plan starts with */
+  lo: number;
+  /** suggested weight; missing = the user picks the first one */
+  kg?: number;
+  why: Why;
+}
+
 export interface BlockItem {
   ex: string;
   reps: number;
   seconds?: number;
+  auto?: Auto;
 }
 
 export type Block =
@@ -104,6 +117,8 @@ export interface LoggedSet {
   seconds?: number;
   /** per-set detail when logged set by set (watch) */
   detail?: { reps: number; kg?: number }[];
+  /** what the personal plan asked for (n = reps or seconds, lo = where the plan started) – drives the progression */
+  goal?: { lo: number; n: number; sets: number };
 }
 
 export interface LogEntry {

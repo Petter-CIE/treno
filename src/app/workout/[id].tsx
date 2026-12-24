@@ -6,7 +6,9 @@ import { fmtDate, today } from '@/lib/dates';
 import { LANG_TAG, pick } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
 import { C } from '@/lib/theme';
+import { EXERCISE_BY_ID } from '@/data/exercises';
 import type { Equipment } from '@/lib/types';
+import { fmtWeight } from '@/lib/units';
 import { blockTitle, itemText, workoutEquipment } from '@/lib/workout';
 
 export default function WorkoutDetail() {
@@ -41,6 +43,8 @@ export default function WorkoutDetail() {
       </Wrap>
       <T variant="muted">{pick(w.focus, lang)}</T>
 
+      {w.blocks.some((b) => b.items.some((it) => it.auto)) ? <T variant="small">{t('auto.note')}</T> : null}
+
       {w.blocks.map((b, i) => (
         <Card key={i}>
           <T variant="label">{blockTitle(b, t)}</T>
@@ -51,7 +55,15 @@ export default function WorkoutDetail() {
                 <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: C.bg, overflow: 'hidden' }}>
                   <ExerciseAnimation id={it.ex} size={44} playing={false} />
                 </View>
-                <T style={{ fontWeight: '600', flex: 1 }}>{itemText(it, lang, t, b.kind === 'interval' || b.kind === 'steady')}</T>
+                <View style={{ flex: 1 }}>
+                  <T style={{ fontWeight: '600' }}>{itemText(it, lang, t, b.kind === 'interval' || b.kind === 'steady')}</T>
+                  {it.auto && (it.auto.why !== 'start' || EXERCISE_BY_ID[it.ex]?.weighted) ? (
+                    <T variant="small" style={it.auto.why === 'weight' || it.auto.why === 'reps' ? { color: C.good } : undefined}>
+                      {t(`auto.${it.auto.why}`)}
+                    </T>
+                  ) : null}
+                </View>
+                {it.auto?.kg ? <T style={{ fontWeight: '800' }}>{fmtWeight(it.auto.kg, settings.unit)}</T> : null}
                 <Icon name="information-outline" color={C.faint} size={18} />
               </Row>
             </Pressable>

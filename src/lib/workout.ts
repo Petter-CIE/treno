@@ -1,7 +1,8 @@
 import { EXERCISE_BY_ID } from '@/data/exercises';
 import { WORKOUTS, WORKOUT_BY_ID } from '@/data/programs';
 import { pick, type Key } from './i18n';
-import type { Block, BlockItem, Discipline, Lang, LogEntry, Settings, Workout } from './types';
+import type { Auto, Block, BlockItem, Discipline, Lang, LogEntry, LoggedSet, Settings, Workout } from './types';
+import { fmtWeight } from './units';
 
 type TFn = (key: Key, vars?: Record<string, string | number>) => string;
 
@@ -34,6 +35,11 @@ export function blockTitle(b: Block, t: TFn) {
   }
 }
 
+/** Short target of a strength exercise: 3 × 8 · 40 kg */
+export function targetText(g: { sets: number; n: number; kg?: number; timed?: boolean }, unit: Settings['unit']) {
+  return `${g.sets} × ${g.n}${g.timed ? ' s' : ''}${g.kg ? ` · ${fmtWeight(g.kg, unit)}` : ''}`;
+}
+
 export interface Step {
   kind: 'prep' | 'work' | 'rest' | 'manual' | 'amrap';
   seconds: number; // 0 for manual
@@ -42,13 +48,17 @@ export interface Step {
   ex?: string;
   /** target reps for strength sets (manual steps) */
   reps?: number;
+  /** suggested weight (personal plan) */
+  kg?: number;
   items?: string[]; // amrap list
   walk?: boolean;
   /** what the voice coach says when the step starts */
   say: string;
 }
 
-export function buildSteps(w: Workout, lang: Lang, t: TFn): Step[] {
+/** With a unit, the suggested weight is written next to the set number. */
+export function buildSteps(w: Workout, lang: Lang, t: TFn, unit?: Settings['unit']): Step[] {
+  const load = (it: BlockItem) => (unit && it.auto?.kg ? ` · ${fmtWeight(it.auto.kg, unit)}` : '');
   const steps: Step[] = [];
   w.blocks.forEach((b, bi) => {
     const first = firstItem(b);
@@ -56,7 +66,7 @@ export function buildSteps(w: Workout, lang: Lang, t: TFn): Step[] {
       kind: 'prep',
       seconds: bi === 0 ? 10 : 15,
       title: itemText(first, lang, t, b.kind === 'interval' || b.kind === 'steady'),
-      detail: blockTitle(b, t),
+      detail: blockTitle(b, t) + load(first),
       ex: first.ex,
       say: `${t('timer.ready')}. ${exName(first.ex, lang)}`,
     });
@@ -114,15 +124,16 @@ export function buildSteps(w: Workout, lang: Lang, t: TFn): Step[] {
               kind: timed ? 'work' : 'manual',
               seconds: timed ? it.seconds! : 0,
               title: itemText(it, lang, t),
-              detail: t('timer.set', { i: st + 1, n: b.sets }),
+              detail: t('timer.set', { i: st + 1, n: b.sets }) + load(it),
               ex: it.ex,
               reps: timed ? undefined : it.reps,
+              kg: it.auto?.kg,
               say: `${t('timer.set', { i: st + 1, n: b.sets }).replace('/', '')}. ${itemText(it, lang, t).replace('×', '')}`,
             });
             const last = st === b.sets - 1 && ii === b.items.length - 1;
             if (!last) {
               const nextEx = st === b.sets - 1 ? b.items[ii + 1].ex : it.ex;
-              steps.push({ kind: 'rest', seconds: b.rest, title: t('timer.rest'), detail: `${t('timer.next')}: ${exName(nextEx, lang)}`, say: t('timer.voiceRest') });
+              steps.push({ kind: 'rest', seconds: b.rest, title: t('timer.rest'), detail: `${t('timer.next')}: ${exName(nextEx, lang)}${load(st === b.sets - 1 ? b.items[ii + 1] : it)}`, say: t('timer.voiceRest') });
             }
           }
         });
@@ -142,9 +153,19 @@ function firstItem(b: Block): BlockItem {
   return b.items[0] ?? { ex: 'walk', reps: 0 };
 }
 
+export interface Loggable {
+  ex: string;
+  reps: number;
+  sets: number;
+  seconds?: number;
+  /** only in the personal plan */
+  goal?: LoggedSet['goal'];
+  auto?: Auto;
+}
+
 /** Exercises worth logging (sets / reps / weight) */
-export function loggableItems(w: Workout): { ex: string; reps: number; sets: number; seconds?: number }[] {
-  const map = new Map<string, { ex: string; reps: number; sets: number; seconds?: number }>();
+export function loggableItems(w: Workout): Loggable[] {
+  const map = new Map<string, Loggable>();
   for (const b of w.blocks) {
     for (const it of b.items) {
       const prev = map.get(it.ex);
@@ -153,7 +174,7 @@ export function loggableItems(w: Workout): { ex: string; reps: number; sets: num
       else if (b.kind === 'emom') sets = Math.ceil(b.minutes / b.items.length);
       else if (b.kind === 'interval') sets = b.rounds;
       if (prev) prev.sets += sets;
-      else map.set(it.ex, { ex: it.ex, reps: it.reps, sets, seconds: it.seconds });
+      else map.set(it.ex, { ex: it.ex, reps: it.reps, sets, seconds: it.seconds, auto: it.auto, goal: it.auto && { lo: it.auto.lo, n: it.seconds || it.reps, sets } });
     }
   }
   return [...map.values()];

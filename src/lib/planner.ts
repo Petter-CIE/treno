@@ -1,7 +1,8 @@
 import { EXERCISE_BY_ID } from '@/data/exercises';
 import { PROGRAM_BY_ID, WORKOUT_BY_ID } from '@/data/programs';
+import { withTargets } from './progress';
 import { DICTS, pick, type Key } from './i18n';
-import type { Block, BlockItem, Discipline, Equipment, Goal, L10n, Lang, Level, MyPlan, MySession, Program, SessionKind, Workout } from './types';
+import type { Block, BlockItem, Discipline, Equipment, Goal, L10n, Lang, Level, LogEntry, MyPlan, MySession, Program, SessionKind, Settings, Workout } from './types';
 
 /**
  * Builds a personal plan from goal, experience, equipment and training days.
@@ -315,16 +316,23 @@ export function buildPlan(a: PlanAnswers, now = Date.now()): MyPlan {
 const LANGS = Object.keys(DICTS) as Lang[];
 const l10n = (f: (l: Lang) => string) => Object.fromEntries(LANGS.map((l) => [l, f(l)])) as L10n;
 
-function toWorkout(s: MySession): Workout {
+function toWorkout(s: MySession, h?: History): Workout {
   const exs = [...new Set(s.blocks.flatMap((b) => b.items.map((i) => i.ex)))].filter((x) => EXERCISE_BY_ID[x]).slice(0, 3);
   return {
     id: s.id,
     discipline: s.discipline,
     name: l10n((l) => DICTS[l][`my.kind.${s.kind}` as Key] + (s.variant ? ` ${s.variant}` : '')),
     focus: l10n((l) => exs.map((x) => pick(EXERCISE_BY_ID[x].name, l)).join(', ')),
-    blocks: s.blocks,
+    blocks: h ? withTargets(s.blocks, h.log, h.settings, h.today) : s.blocks,
     minutes: s.minutes,
   };
+}
+
+/** What the automatic progression is worked out from. */
+export interface History {
+  log: LogEntry[];
+  settings: Pick<Settings, 'unit' | 'bells'>;
+  today: string;
 }
 
 export interface MyContent {
@@ -332,10 +340,10 @@ export interface MyContent {
   workouts: Record<string, Workout>;
 }
 
-/** Names are looked up when shown, so the plan follows a change of language. */
-export function planContent(p: MyPlan | null | undefined): MyContent {
+/** Names are looked up when shown, so the plan follows a change of language. With a history the sets carry today's targets. */
+export function planContent(p: MyPlan | null | undefined, h?: History): MyContent {
   if (!p) return { program: null, workouts: {} };
-  const workouts = p.sessions.map(toWorkout);
+  const workouts = p.sessions.map((s) => toWorkout(s, h));
   const needed = new Set(p.sessions.flatMap((s) => s.blocks.flatMap((b) => b.items.map((i) => EXERCISE_BY_ID[i.ex]?.equipment))));
   return {
     program: {
