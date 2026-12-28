@@ -8,7 +8,7 @@ Mobilní aplikace pro Android a iOS (Expo / React Native) pro plánování a ved
 
 - **Úvodní nastavení** – disciplíny, vybavení (vč. vlastních kettlebellů), tréninkové dny, týdenní cíl.
 - **Dnes** – dnešní trénink, týdenní přehled, série splněných týdnů, rychlý start (Tabata, EMOM, AMRAP, vlastní).
-- **Můj plán** – osobní plán podle cíle (síla, svaly, kondice, zdraví), zkušeností, vybavení a tréninkových dnů. Sestaví se přímo v telefonu podle pevných pravidel, bez serveru.
+- **Můj plán** – osobní plán podle cíle (síla, svaly, hubnutí, kondice, zdraví), zkušeností, vybavení a tréninkových dnů. Sestaví se přímo v telefonu podle pevných pravidel, bez serveru.
 - **Automatická progrese** – osobní plán podle deníku sám zvyšuje opakování a váhy, po neúspěchu nebo pauze ubere. Souhrn tréninku hned ukáže cíl na příště.
 - **Plán** – týdenní kalendář, ruční přidávání tréninků, 10 hotových programů (posilovna, PPL, doma, první shyb, kalistenika, od nuly na 5 km, kettlebell, HIIT, mobilita).
 - **Časovač** – série s pauzami, EMOM, AMRAP s počítáním kol, intervaly, běh/chůze, souvislé kardio. Hlasový trenér v jazyce appky, vibrace, displej nezhasne.

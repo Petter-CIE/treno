@@ -11,7 +11,7 @@ import { C } from '@/lib/theme';
 import type { Goal, Level } from '@/lib/types';
 import { itemText } from '@/lib/workout';
 
-const GOAL_ICON: Record<Goal, IconName> = { strength: 'weight-lifter', muscle: 'arm-flex-outline', fitness: 'fire', health: 'heart-pulse' };
+const GOAL_ICON: Record<Goal, IconName> = { strength: 'weight-lifter', muscle: 'arm-flex-outline', weightloss: 'scale-bathroom', fitness: 'fire', health: 'heart-pulse' };
 const LEVELS: Level[] = [1, 2, 3];
 
 /** Personal plan: goal → experience → equipment → days → preview. */

@@ -16,6 +16,7 @@ const fail = (m: string) => {
 
 const equipmentSets: Equipment[][] = [...EQUIP_PRESETS.map((p) => p.equipment), ...EQUIPMENT.map((e) => [e]), ...EQUIPMENT.flatMap((a, i) => EQUIPMENT.slice(i + 1).map((b) => [a, b]))];
 const PULL = ['bbrow', 'cablerow', 'dbrow', 'kbrow', 'ringrow', 'invrow', 'pullup', 'chinup', 'latpull', 'negpullup', 'superman'];
+const JUMPS = ['jacks', 'highknees', 'jumprope', 'burpee', 'boxjump', 'jumpsquat', 'jog', 'sprint'];
 
 for (const goal of GOALS)
   for (const level of [1, 2, 3] as Level[])
@@ -48,6 +49,11 @@ for (const goal of GOALS)
           if (exs.length < 4) fail(`${tag}: ${s.kind} has only ${exs.length} exercises`);
           if (new Set(exs).size !== exs.length) fail(`${tag}: ${s.kind} repeats an exercise`);
         }
+        if (goal === 'weightloss') {
+          for (const s of lifting) if (s.blocks[s.blocks.length - 1].kind !== 'steady') fail(`${tag}: ${s.kind} does not end with cardio`);
+          if (lifting.length < Math.min(n, 2)) fail(`${tag}: too little strength work`);
+          if (level === 1 && p.sessions.some((s) => s.blocks.some((b) => b.items.some((i) => JUMPS.includes(i.ex))))) fail(`${tag}: jumps for a beginner`);
+        }
         const c = planContent(p);
         for (const s of c.program!.sessions) {
           const w = findWorkout(s, c);
@@ -72,7 +78,7 @@ if (process.argv.includes('--print')) {
       console.log(`  ${s.kind}${s.variant ?? ''} ${s.minutes}': ${s.blocks.map((b) => `${b.items.map((i) => i.ex).join('+')} ${b.kind === 'sets' ? `${b.sets}×${b.items[0].reps || `${b.items[0].seconds}s`}/${b.rest}` : b.kind === 'interval' ? `${b.rounds}×${b.work}/${b.rest}` : `${b.minutes}'`}`).join(', ')}`);
   };
   show('strength', 1, 3, 'fullgym'); show('strength', 3, 4, 'fullgym'); show('muscle', 2, 5, 'fullgym'); show('muscle', 3, 6, 'fullgym'); show('muscle', 1, 3, 'home');
-  show('muscle', 2, 4, 'homegym'); show('fitness', 1, 4, 'home'); show('fitness', 2, 3, 'homegym'); show('health', 1, 5, 'fullgym'); show('strength', 2, 3, 'park'); show('strength', 2, 4, 'strongman');
+  show('muscle', 2, 4, 'homegym'); show('fitness', 1, 4, 'home'); show('fitness', 2, 3, 'homegym'); show('weightloss', 1, 3, 'home'); show('weightloss', 1, 4, 'home'); show('weightloss', 2, 5, 'fullgym'); show('weightloss', 3, 7, 'homegym'); show('health', 1, 5, 'fullgym'); show('strength', 2, 3, 'park'); show('strength', 2, 4, 'strongman');
 }
 
 console.log(`${plans} plans checked`);
