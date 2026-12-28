@@ -76,7 +76,7 @@ export interface Program {
   weekly?: string[][];
 }
 
-export type Goal = 'strength' | 'muscle' | 'fitness' | 'health';
+export type Goal = 'strength' | 'muscle' | 'weightloss' | 'fitness' | 'health';
 export type SessionKind = 'full' | 'upper' | 'lower' | 'push' | 'pull' | 'legs' | 'cond' | 'cardio' | 'mob';
 
 /** One session of the personal plan. Exercises are stored, so an app update does not change a running plan. */

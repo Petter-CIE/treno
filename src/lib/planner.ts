@@ -18,7 +18,7 @@ export interface PlanAnswers {
   disciplines: Discipline[];
 }
 
-export const GOALS: Goal[] = ['strength', 'muscle', 'fitness', 'health'];
+export const GOALS: Goal[] = ['strength', 'muscle', 'weightloss', 'fitness', 'health'];
 const PLAN_WEEKS = 8;
 
 // ── exercise choice ────────────────────────────────────────────────────
@@ -48,6 +48,7 @@ type Role = 'main' | 'second' | 'extra';
 const FIT: Record<Goal, Partial<Record<Equipment, number>>> = {
   strength: { barbell: 8, strongman: 6, dumbbell: 5, kettlebell: 5, machine: 4, sandbag: 4, sled: 4, pullupbar: 6, dipbars: 4 },
   muscle: { barbell: 6, dumbbell: 6, machine: 6, kettlebell: 4, strongman: 3, sandbag: 3, sled: 3, pullupbar: 5, dipbars: 4 },
+  weightloss: { dumbbell: 5, machine: 5, kettlebell: 5, barbell: 4, pullupbar: 3, dipbars: 2, sandbag: 3, sled: 4, strongman: 2 },
   fitness: { kettlebell: 5, dumbbell: 4, machine: 3, sandbag: 4, sled: 4, barbell: 2, pullupbar: 3, dipbars: 2, strongman: 2 },
   health: { machine: 5, dumbbell: 5, kettlebell: 4, pullupbar: 3, barbell: 2, dipbars: 1, sandbag: 1, sled: 1, strongman: 1 },
 };
@@ -101,6 +102,12 @@ const DOSE: Record<Goal, Record<Role, readonly [Dose, Dose, Dose]>> = {
     main: [[3, 10, 90], [4, 8, 120], [4, 8, 120]],
     second: [[3, 10, 90], [3, 10, 90], [4, 10, 90]],
     extra: [[2, 12, 60], [3, 12, 60], [3, 12, 60]],
+  },
+  // enough weight and sets to keep the muscle while losing weight
+  weightloss: {
+    main: [[3, 10, 75], [3, 10, 75], [4, 10, 75]],
+    second: [[2, 12, 60], [3, 12, 60], [3, 12, 60]],
+    extra: [[2, 12, 45], [2, 12, 45], [3, 12, 45]],
   },
   fitness: {
     main: [[3, 12, 60], [3, 12, 45], [4, 12, 45]],
@@ -190,8 +197,12 @@ function strengthBlocks(kind: StrengthKind, nth: number, a: PlanAnswers, used: M
     used.set(ex, (used.get(ex) ?? 0) + 1);
     blocks.push(strengthBlock(ex, role, a));
   }
+  if (a.goal === 'weightloss') blocks.push(finisher(nth, a));
   return blocks;
 }
+
+/** Losing weight: every strength session ends with ten easy minutes, so there is cardio even in a short week. */
+const finisher = (nth: number, a: PlanAnswers): Block => ({ kind: 'steady', minutes: 10, items: [{ ex: has(a, 'cardio') ? (nth % 2 ? 'rower' : 'bike') : 'walk', reps: 0 }] });
 
 const walk5: Block = { kind: 'steady', minutes: 5, items: [{ ex: 'walk', reps: 0 }] };
 
@@ -199,7 +210,9 @@ const walk5: Block = { kind: 'steady', minutes: 5, items: [{ ex: 'walk', reps: 0
 function conditioning(nth: number, a: PlanAnswers): Block[] {
   if (nth % 2 === 0) {
     const first = (ids: string[]) => ids.find((id) => has(a, EXERCISE_BY_ID[id].equipment) && EXERCISE_BY_ID[id].level <= a.level);
-    const items = [first(['swing2', 'boxjump', 'burpee', 'jacks']), first(['pushup']), first(['jumpsquat', 'squat']), first(['mountain']), first(['jumprope', 'highknees'])];
+    // beginners who want to lose weight get the circuit without jumps, which is easier on the joints
+    const lowImpact = a.goal === 'weightloss' && a.level === 1;
+    const items = lowImpact ? [first(['swing2', 'lunge']), 'pushup', 'squat', 'mountain', 'glutebridge'] : [first(['swing2', 'boxjump', 'burpee', 'jacks']), first(['pushup']), first(['jumpsquat', 'squat']), first(['mountain']), first(['jumprope', 'highknees'])];
     return [
       {
         kind: 'interval',
@@ -222,9 +235,10 @@ function conditioning(nth: number, a: PlanAnswers): Block[] {
 }
 
 function easyCardio(nth: number, a: PlanAnswers): Block[] {
-  const minutes = byLevel(a.level, [20, 30, 40]);
+  const extra = a.goal === 'weightloss' ? 10 : 0;
+  const minutes = byLevel(a.level, [20, 30, 40]) + extra;
   if (has(a, 'cardio')) return [{ kind: 'steady', minutes, items: [{ ex: nth % 2 ? 'rower' : 'bike', reps: 0 }] }];
-  if (a.level === 1) return [{ kind: 'steady', minutes: 30, items: [{ ex: 'walk', reps: 0 }] }];
+  if (a.level === 1) return [{ kind: 'steady', minutes: 30 + extra, items: [{ ex: 'walk', reps: 0 }] }];
   return [walk5, { kind: 'steady', minutes: minutes - 5, items: [{ ex: 'jog', reps: 0 }] }];
 }
 
@@ -242,6 +256,16 @@ const FITNESS_WEEK: SessionKind[][] = [
   ['full', 'cond', 'full', 'mob', 'cond', 'full'],
   ['full', 'cond', 'full', 'mob', 'cond', 'full', 'mob'],
 ];
+/** Two or three strength days protect the muscle, the rest burns energy. */
+const WEIGHTLOSS_WEEK: SessionKind[][] = [
+  ['full'],
+  ['full', 'full'],
+  ['full', 'cardio', 'full'],
+  ['full', 'cond', 'full', 'cardio'],
+  ['full', 'cardio', 'full', 'cond', 'full'],
+  ['full', 'cardio', 'full', 'cond', 'full', 'cardio'],
+  ['full', 'cardio', 'full', 'cond', 'full', 'cardio', 'mob'],
+];
 const HEALTH_WEEK: SessionKind[][] = [
   ['full'],
   ['full', 'full'],
@@ -255,6 +279,7 @@ const HEALTH_WEEK: SessionKind[][] = [
 /** Kinds of session for each training day, in order. */
 export function weekLayout(a: PlanAnswers): SessionKind[] {
   const n = Math.min(7, Math.max(1, a.days.length));
+  if (a.goal === 'weightloss') return WEIGHTLOSS_WEEK[n - 1];
   if (a.goal === 'fitness') return FITNESS_WEEK[n - 1];
   if (a.goal === 'health') return HEALTH_WEEK[n - 1];
 
