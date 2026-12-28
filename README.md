@@ -42,6 +42,10 @@ npx eas-cli@latest submit --platform android
 
 Potřebuješ Apple Developer účet (99 USD/rok) a Google Play Console (jednorázově 25 USD). Bundle ID: `no.cie.varde`.
 
+### Testovací APK bez účtu Expo
+
+GitHub → Actions → **Android test APK** → Run workflow. Výsledek je v artefaktech běhu (`varde-fitness-test.apk`). Je podepsaný veřejným testovacím klíčem: nepatří na Google Play, nefunguje v něm přihlášení přes Google ani propojení s hodinkami a před instalací verze z obchodu se musí odinstalovat.
+
 ## Struktura
 
 ```

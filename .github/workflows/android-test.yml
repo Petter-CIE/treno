@@ -1,0 +1,67 @@
+name: Android test APK
+
+# Builds an installable phone APK for testing, without an Expo account. It is signed with the public
+# debug key from the Expo template, so it is NOT for Google Play (use `eas build` for that).
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/android-test.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+
+      - name: Build phone APK (ARM)
+        working-directory: android
+        run: |
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+          mkdir -p "$RUNNER_TEMP/out"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/out/varde-fitness-test.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: varde-android-test-${{ github.run_number }}
+          path: ${{ runner.temp }}/out/varde-fitness-test.apk
+
+      # Same code for the emulator's processor, only to check that the release build starts.
+      - name: Build emulator APK (x86_64)
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start the app in an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: bash scripts/android-smoke.sh android/app/build/outputs/apk/release/app-release.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-${{ github.run_number }}
+          path: smoke/
+          if-no-files-found: ignore
