@@ -3,14 +3,18 @@ package no.cie.varde.health
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
 import androidx.health.connect.client.PermissionController
-import expo.modules.kotlin.activityresult.AppContextActivityResultContract
-import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
+import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 
 class WorkoutInput : Record {
   @Field val id: String = ""
@@ -31,16 +35,30 @@ class VardeHealthModule : Module() {
 
   private val store by lazy { HealthStore(context) }
 
-  private lateinit var permissionScreen: AppContextActivityResultLauncher<String, Boolean>
-
   private fun available() = supported && HealthStore.availability(context) == "yes"
+
+  /**
+   * Shows the permission screen and waits until it closes. Uses the activity's own registry: since Android 14 these are
+   * runtime permissions, and Expo's RegisterActivityContracts never gets their result (it only sees onActivityResult).
+   */
+  private suspend fun askForPermissions(): Unit = withContext(Dispatchers.Main) {
+    val activity = appContext.currentActivity as? ComponentActivity ?: return@withContext
+    suspendCancellableCoroutine<Unit> { waiting ->
+      lateinit var launcher: ActivityResultLauncher<Set<String>>
+      launcher = activity.activityResultRegistry.register(
+        "varde-health",
+        PermissionController.createRequestPermissionResultContract(),
+      ) {
+        launcher.unregister()
+        if (waiting.isActive) waiting.resume(Unit)
+      }
+      waiting.invokeOnCancellation { launcher.unregister() }
+      launcher.launch(setOf(HealthStore.EXERCISE, HealthStore.DISTANCE))
+    }
+  }
 
   override fun definition() = ModuleDefinition {
     Name("VardeHealth")
-
-    RegisterActivityContracts {
-      permissionScreen = registerForActivityResult(PermissionContract())
-    }
 
     AsyncFunction("availability") Coroutine { ->
       if (supported) HealthStore.availability(context) else "no"
@@ -54,7 +72,7 @@ class VardeHealthModule : Module() {
       if (!available()) {
         false
       } else {
-        permissionScreen.launch("")
+        askForPermissions()
         // ask Health Connect itself: the result of the screen differs between Android versions
         HealthStore.EXERCISE in store.grantedPermissions()
       }
@@ -74,12 +92,4 @@ class VardeHealthModule : Module() {
       }
     }
   }
-}
-
-private class PermissionContract : AppContextActivityResultContract<String, Boolean> {
-  override fun createIntent(context: Context, input: String): Intent =
-    PermissionController.createRequestPermissionResultContract()
-      .createIntent(context, setOf(HealthStore.EXERCISE, HealthStore.DISTANCE))
-
-  override fun parseResult(input: String, resultCode: Int, intent: Intent?): Boolean = true
 }

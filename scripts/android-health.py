@@ -78,6 +78,7 @@ def need(ok, what):
     print("FAILED:", what, "| on screen:", [n.get("text") or n.get("content-desc") for n in nodes() if n.get("text") or n.get("content-desc")])
     with open("smoke/health-logcat.txt", "w") as f:
         f.write(adb("logcat", "-d"))
+    print(adb("logcat", "-d", "-t", "60", "ReactNativeJS:V", "AndroidRuntime:E", "HealthConnect:V", "*:S"))
     sys.exit(1)
 
 
