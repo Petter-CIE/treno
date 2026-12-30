@@ -3,13 +3,11 @@
 Stav k 7. 11. 2026. ✅ hotovo · ⬜ zbývá (kdo)
 
 ## 0. Nové vydání pro Google Play (aktuálně 1.0.1)
-Verze (`version` v `app.json` a `package.json`) se zvyšuje ručně v pull requestu, versionCode zvyšuje EAS sám.
-1. expo.dev → účet **cie-as** → projekt **varde-fitness** → **Builds** → **Build from GitHub**: ref `main`, platforma Android, profil `production`. Poprvé je nutné v nastavení projektu (GitHub) nainstalovat Expo GitHub App a vybrat repozitář `treno`.
-   - Z příkazové řádky totéž: `npx eas-cli@latest build --platform android --profile production`
-2. Stáhnout hotový soubor `.aab`.
-3. Play Console → Varde Fitness → **Test and release → Testing** → stopa, kde jsou testeři → **Create new release** → nahrát `.aab`, vložit poznámky z `store/release-notes/1.0.1.txt` → **Next** → **Start rollout**.
+Účet Expo není potřeba, sestavuje GitHub (`.github/workflows/android-release.yml`). Verze (`version` v `app.json` a `package.json`) se zvyšuje ručně v pull requestu, versionCode se zvyšuje sám.
+1. GitHub → **Actions** → **Android release (Google Play)** → **Run workflow** (větev `main`). Po dokončení dole v části **Artifacts** stáhnout zip a rozbalit z něj `.aab`.
+2. Play Console → Varde Fitness → **Test and release → Testing** → stopa, kde jsou testeři → **Create new release** → nahrát `.aab`, vložit poznámky z `store/release-notes/` → **Next** → **Start rollout**.
 
-Soubor musí být podepsaný stejným nahrávacím klíčem jako předchozí vydání; testovací APK z GitHub Actions do obchodu nepatří.
+Nahrávací klíč: tajné hodnoty `VARDE_UPLOAD_KEY_B64` a `VARDE_UPLOAD_KEY_PASSWORD` (Settings → Secrets and variables → Actions). Původní klíč z Expo se 30. 12. 2026 ztratil, nový musí nejdřív schválit Google (Play Console → Play app signing → **Request upload key reset**). Repozitář je veřejný: klíč ani heslo do něj nikdy nepatří.
 
 ## 1. Název appky ✅
 **Varde Fitness** (norsky *varde* = kamenná mohyla, která ukazuje cestu). „Treno“ bylo v App Store obsazené.
