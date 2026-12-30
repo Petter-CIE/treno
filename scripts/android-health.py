@@ -50,16 +50,22 @@ def find(*texts, cls=None):
     return None
 
 
+def scroll_down():
+    shell(f"input swipe {W // 2} {int(H * 0.65)} {W // 2} {int(H * 0.4)} 500")
+    time.sleep(1)
+
+
 def tap(*texts, tries=6, scroll=False):
     for _ in range(tries):
         n = find(*texts)
-        if n is not None:
+        # with scroll the node may still be under the tab bar
+        if n is not None and (not scroll or center(n)[1] < H * 0.78):
             x, y = center(n)
             shell(f"input tap {x} {y}")
             time.sleep(2)
             return True
         if scroll:
-            shell("input swipe 160 450 160 200 400")
+            scroll_down()
         time.sleep(1)
     return False
 
@@ -88,17 +94,22 @@ def rows(sql):
 adb("root")
 time.sleep(4)
 adb("wait-for-device")
+W, H = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
 
 open_link("settings")
-need(tap("Save workouts to Health Connect", scroll=True, tries=1) or tap("Save workouts to Health Connect", scroll=True, tries=12), "switch is in Settings")
-if find("Allow all") is None:  # the label itself is not pressable: use the switch in the same row
-    label = find("Save workouts to Health Connect")
-    need(label is not None, "label visible")
-    y = center(label)[1]
-    sw = min((n for n in nodes() if "Switch" in n.get("class", "")), key=lambda n: abs(center(n)[1] - y), default=None)
-    need(sw is not None, "switch found")
-    shell("input tap %d %d" % center(sw))
-    time.sleep(5)
+LABEL = "Save workouts to Health Connect"
+label = None
+for _ in range(12):
+    label = find(LABEL)
+    if label is not None and center(label)[1] < H * 0.78:
+        break
+    scroll_down()
+need(label is not None, "switch is in Settings")
+y = center(label)[1]
+sw = min((n for n in nodes() if "Switch" in n.get("class", "")), key=lambda n: abs(center(n)[1] - y), default=None)
+need(sw is not None, "switch found")
+shell("input tap %d %d" % center(sw))
+time.sleep(5)
 tap("Get started", tries=1)
 shot("health-permission")
 need(tap("Allow all"), "Health Connect asks for the permission")
