@@ -6,6 +6,7 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Length
@@ -48,7 +49,7 @@ internal class HealthStore(private val context: Context) {
         distance = Length.kilometers(km),
         metadata = metadata,
       )
-      client.insertRecords(listOf(session, distance))
+      client.insertRecords(listOf<Record>(session, distance))
     } else {
       client.insertRecords(listOf(session))
     }
