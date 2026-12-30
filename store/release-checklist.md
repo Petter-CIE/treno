@@ -2,6 +2,15 @@
 
 Stav k 7. 11. 2026. ✅ hotovo · ⬜ zbývá (kdo)
 
+## 0. Nové vydání pro Google Play (aktuálně 1.0.1)
+Verze (`version` v `app.json` a `package.json`) se zvyšuje ručně v pull requestu, versionCode zvyšuje EAS sám.
+1. expo.dev → účet **cie-as** → projekt **varde-fitness** → **Builds** → **Build from GitHub**: ref `main`, platforma Android, profil `production`. Poprvé je nutné v nastavení projektu (GitHub) nainstalovat Expo GitHub App a vybrat repozitář `treno`.
+   - Z příkazové řádky totéž: `npx eas-cli@latest build --platform android --profile production`
+2. Stáhnout hotový soubor `.aab`.
+3. Play Console → Varde Fitness → **Test and release → Testing** → stopa, kde jsou testeři → **Create new release** → nahrát `.aab`, vložit poznámky z `store/release-notes/1.0.1.txt` → **Next** → **Start rollout**.
+
+Soubor musí být podepsaný stejným nahrávacím klíčem jako předchozí vydání; testovací APK z GitHub Actions do obchodu nepatří.
+
 ## 1. Název appky ✅
 **Varde Fitness** (norsky *varde* = kamenná mohyla, která ukazuje cestu). „Treno“ bylo v App Store obsazené.
 - iOS bundle ID / Android package: `no.cie.varde`, Expo slug `varde-fitness`.

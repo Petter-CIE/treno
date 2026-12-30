@@ -1,0 +1,15 @@
+<en-US>
+• Personal plan built from your goal, experience, equipment and training days
+• New goal: lose weight, with cardio after every strength session
+• Weights and reps now progress automatically based on your log
+</en-US>
+<no-NO>
+• Personlig plan ut fra mål, erfaring, utstyr og antall treningsdager
+• Nytt mål: gå ned i vekt, med kondisjon etter hver styrkeøkt
+• Vekter og repetisjoner økes automatisk ut fra loggen din
+</no-NO>
+<cs-CZ>
+• Osobní plán podle cíle, zkušeností, vybavení a počtu tréninkových dnů
+• Nový cíl: zhubnout, s kardiem po každém silovém tréninku
+• Váhy a opakování se automaticky upravují podle deníku
+</cs-CZ>
