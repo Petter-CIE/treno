@@ -81,7 +81,7 @@ export default function Summary() {
     const sets = items.map(toSet).filter((s) => s.sets > 0);
     addLog({
       date: today(),
-      finishedAt: new Date().toISOString(),
+      finishedAt: res.endedAt,
       workout: res.workout.id === 'custom' ? undefined : res.workout.id,
       discipline: res.workout.discipline,
       title: pick(res.workout.name, lang),

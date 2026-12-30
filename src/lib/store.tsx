@@ -5,6 +5,7 @@ import { AppState, Platform } from 'react-native';
 import { programSessionsForWeek } from '@/data/programs';
 import { addDays, parseYmd, startOfWeek, today, uid, weekdayMon, ymd } from './dates';
 import { translate, type Key } from './i18n';
+import { resetHealth } from './health';
 import { deviceLang } from './locale';
 import { findProgram, findWorkout, planContent } from './planner';
 import { googleIdToken, googleSignOut } from './google';
@@ -315,6 +316,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // signed in: sign out first, otherwise the next backup would bring the data back
     signOut();
     setData(EMPTY);
+    resetHealth();
     Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
   }, [signOut]);
 

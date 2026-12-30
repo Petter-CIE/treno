@@ -10,7 +10,12 @@
       "supportsTablet": false,
       "bundleIdentifier": "no.cie.varde",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSHealthUpdateUsageDescription": "Varde Fitness saves your finished workouts to Apple Health.",
+        "NSHealthShareUsageDescription": "Varde Fitness only saves workouts and does not read your health data."
+      },
+      "entitlements": {
+        "com.apple.developer.healthkit": true
       }
     },
     "android": {
@@ -50,7 +55,8 @@
         {
           "iosUrlScheme": "com.googleusercontent.apps.536542645818-hfefk8vbkhnkapcksc2c6lcqmocduk83"
         }
-      ]
+      ],
+      "./plugins/with-health-connect"
     ],
     "scheme": "varde",
     "backgroundColor": "#0D171E",

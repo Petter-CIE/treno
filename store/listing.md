@@ -45,7 +45,7 @@ English, Norwegian, Czech, German, Spanish, French, Portuguese, Italian, Polish,
 PRIVATE BY DESIGN
 No account is needed and there is no tracking. Everything is stored on your device. If you want, sign in with your email to back up your plan and log and get them back on a new phone – you can delete the account and backup at any time in the app.
 
-Varde Fitness is not medical advice. Check with a doctor before starting a new training program.
+Varde Fitness is not a medical device and does not diagnose, treat, cure or prevent any medical condition. It is not medical advice. Check with a doctor before starting a new training program.
 
 **What's new (1.0):** First release.
 
@@ -92,7 +92,7 @@ Norsk, engelsk, tsjekkisk, tysk, spansk, fransk, portugisisk, italiensk, polsk, 
 PERSONVERN FRA BUNNEN AV
 Varde Fitness samler ikke inn personopplysninger. Alt lagres bare på enheten din, og sletter du appen, forsvinner alt.
 
-Varde Fitness er ikke medisinsk rådgivning. Snakk med lege før du starter et nytt treningsprogram.
+Varde Fitness er ikke medisinsk utstyr og verken diagnostiserer, behandler, kurerer eller forebygger sykdom. Appen er ikke medisinsk rådgivning. Snakk med lege før du starter et nytt treningsprogram.
 
 **Nyheter (1.0):** Første versjon.
 
@@ -139,7 +139,7 @@ Zapisuj váhy, vzdálenost a tempo, hodnoť náročnost a sleduj pokrok v grafec
 SOUKROMÍ OD ZÁKLADU
 Účet není nutný a appka nic nesleduje. Vše je uložené v tvém zařízení. Pokud chceš, přihlas se e-mailem a appka zálohuje plán i deník – na novém telefonu je dostaneš zpět. Účet i zálohu můžeš kdykoli smazat přímo v appce.
 
-Varde Fitness nenahrazuje lékařskou radu. Před začátkem nového tréninkového programu se poraď s lékařem.
+Varde Fitness není zdravotnický prostředek a nediagnostikuje, neléčí ani nepředchází žádné nemoci. Nenahrazuje lékařskou radu. Před začátkem nového tréninkového programu se poraď s lékařem.
 
 **Co je nového (1.0):** První verze.
 
@@ -181,7 +181,7 @@ Kvůli nepovinnému účtu se zálohou se **nedá** zvolit „Data Not Collected
 ### Google Play – další formuláře
 - Ads: **No**
 - Target audience: 18+ (fitness obsah, nevhodné cílit na děti kvůli tréninkovým radám) – lze i 13+.
-- Health apps declaration: fitness / tracking, **není** zdravotnický prostředek.
+- Health apps declaration: **Activity and fitness**, zapisuje do Health Connect (texty zdůvodnění v `release-checklist.md`, bod 6b), **není** zdravotnický prostředek.
 - Government app / news / COVID: No.
 
 ### Apple – App Review poznámka (Review Notes)

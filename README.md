@@ -14,6 +14,7 @@ Mobilní aplikace pro Android a iOS (Expo / React Native) pro plánování a ved
 - **Časovač** – série s pauzami, EMOM, AMRAP s počítáním kol, intervaly, běh/chůze, souvislé kardio. Hlasový trenér v jazyce appky, vibrace, displej nezhasne.
 - **Knihovna cviků** – 70 cviků s vlastními animacemi (plynulé, na grafickém vlákně přes Reanimated, zvýrazněné pracující svaly, šipky směru a tempo) a popisem techniky, filtr a vyhledávání.
 - **Deník** – zápis vah, vzdálenosti a tempa, RPE, poznámky, týdenní minuty, graf progresu u každého cviku.
+- **Zdravotní aplikace** – nepovinně ukládá dokončené tréninky do Health Connect (Android; odtud je čte Google Health a další). Pro iPhone je připravené Apple Health. Appka jen zapisuje, nic nečte.
 - **Připomínky** – lokální notifikace v tréninkové dny.
 - Data jsou v telefonu (AsyncStorage). **Nepovinný účet** (Nastavení → Účet a záloha): přihlášení e-mailem jednorázovým kódem, záloha a synchronizace plánu, deníku a nastavení přes Supabase, smazání účtu v appce.
 - **Dobrovolná podpora** – tlačítko v Nastavení otevře web s Vipps / PayPal. Zobrazí se, jakmile je vyplněné `SUPPORT_URL` v `src/lib/config.ts`. Dar nic neodemyká (pravidla App Store / Google Play).
@@ -28,6 +29,7 @@ npx expo lint           # lint
 npx tsx scripts/check-data.ts   # kontrola obsahu (cviky, tréninky, programy, animace)
 npx tsx --tsconfig tsconfig.json scripts/check-locales.ts   # kontrola překladů
 npx tsx --tsconfig tsconfig.json scripts/check-planner.ts   # osobní plán pro všechny kombinace odpovědí (--print vypíše ukázky)
+npx tsx --tsconfig tsconfig.json scripts/check-health.ts    # co se posílá do zdravotních aplikací
 npx tsx --tsconfig tsconfig.json scripts/check-progress.ts  # automatická progrese: pravidla a simulace 16 týdnů
 ```
 
@@ -70,7 +72,7 @@ Nový cvik nebo program se přidává jen v `src/data/` – appka ho automaticky
 
 1. **Denní check-in** – spánek, energie, nálada, jednoduché jídlo (bez počítání kalorií), propojené s tréninkem.
 2. **GPS běh** (`expo-location`, poloha na pozadí) – trasa, mapa, mezičasy.
-3. **Apple Health / Health Connect** – zápis tréninků.
+3. **Apple Health / Health Connect** – čtení dat (tep, váha). Zápis tréninků je hotový.
 4. Druhá vlna jazyků (ja, ko, tr, nl, uk, hi, id); překlady nechat zkontrolovat rodilými mluvčími.
 5. Ikona, splash screen a texty pro App Store / Google Play.
 
@@ -80,6 +82,15 @@ Nový cvik nebo program se přidává jen v `src/data/` – appka ho automaticky
 - Tabulka `public.user_data` (jeden řádek na uživatele, `data` jsonb). Uživatel čte a zapisuje jen svůj řádek. Funkce `delete_my_account()` smaže uživatele i zálohu.
 - Slučování (`src/lib/sync.ts`): deník a plán se sjednotí podle id, smazané položky si appka pamatuje 180 dní (aby se nevracely), u nastavení a programu vyhrává novější změna. Záloha běží po přihlášení, při otevření appky a 4 s po každé změně.
 - Přihlášení: `signInWithOtp` → kód z e-mailu → `verifyOtp`. V šabloně e-mailu musí být `{{ .Token }}` (viz checklist).
+
+## Zdravotní aplikace
+
+- Nativní modul `modules/varde-health` (Kotlin: Health Connect, Swift: HealthKit), logika v `src/lib/health.ts`, převod tréninku v `src/lib/healthWorkout.ts`.
+- Posílá se název, druh, začátek, konec a vzdálenost. Váhy, poznámky a RPE ne. Posílají se jen tréninky dokončené po zapnutí.
+- Přepínač platí jen pro daný telefon a není v záloze, protože povolení patří telefonu. Smazání z deníku smaže trénink i tam.
+- Health Connect potřebuje Android 9 (od Androidu 14 je součástí systému). Na starších telefonech se přepínač nezobrazí.
+- Přidání dalšího oprávnění = nové prohlášení v Play Console (`store/release-checklist.md`, bod 6b).
+- Přímý zápis do Samsung Health by vyžadoval schválené partnerství se Samsungem.
 
 ## Jazyky
 

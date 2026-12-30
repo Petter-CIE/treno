@@ -4,6 +4,11 @@ name: Android test APK
 # debug key from the Expo template, so it is NOT for Google Play (use `eas build` for that).
 on:
   workflow_dispatch:
+    inputs:
+      phone_apk:
+        description: Also build the APK for phones (off, or started by a push = only the emulator check)
+        type: boolean
+        default: true
   push:
     paths: ['.github/workflows/android-test.yml']
 
@@ -29,6 +34,7 @@ jobs:
       - run: npx expo prebuild --platform android --no-install
 
       - name: Build phone APK (ARM)
+        if: inputs.phone_apk
         working-directory: android
         run: |
           ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
@@ -36,11 +42,12 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/out/varde-fitness-test.apk"
 
       - uses: actions/upload-artifact@v4
+        if: inputs.phone_apk
         with:
           name: varde-android-test-${{ github.run_number }}
           path: ${{ runner.temp }}/out/varde-fitness-test.apk
 
-      # Same code for the emulator's processor, only to check that the release build starts.
+      # Same code for the emulator's processor, only to check that the release build starts and saves workouts to Health Connect.
       - name: Build emulator APK (x86_64)
         working-directory: android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
@@ -57,7 +64,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          script: bash scripts/android-smoke.sh android/app/build/outputs/apk/release/app-release.apk
+          script: bash scripts/android-emulator.sh android/app/build/outputs/apk/release/app-release.apk
 
       - uses: actions/upload-artifact@v4
         if: always()

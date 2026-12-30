@@ -84,7 +84,7 @@ export default function TimerScreen() {
         const s = steps[i];
         if (s?.ex && (s.kind === 'manual' || s.kind === 'work')) doneSets[s.ex] = (doneSets[s.ex] ?? 0) + 1;
       }
-      session.setResult({ workout, durationSec, rounds: rounds || undefined, completed, doneSets });
+      session.setResult({ workout, durationSec, endedAt: new Date().toISOString(), rounds: rounds || undefined, completed, doneSets });
       router.replace('/summary');
     },
     [workout, steps, rounds, say, buzz, t],
