@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-26-intel # the arm64 machines were not available for hours
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4

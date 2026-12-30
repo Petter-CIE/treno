@@ -9,7 +9,6 @@ import time
 import xml.etree.ElementTree as ET
 
 PKG = "no.cie.varde"
-DB = "/data/system_ce/0/healthconnect/healthconnect.db"
 
 
 def adb(*args, check=False):
@@ -56,14 +55,16 @@ def scroll_down():
 
 
 def tap(*texts, tries=6, scroll=False):
+    last = None
     for _ in range(tries):
         n = find(*texts)
-        # with scroll the node may still be under the tab bar
-        if n is not None and (not scroll or center(n)[1] < H * 0.78):
+        # with scroll the node may still be under the tab bar: scroll on, unless the page is at its end
+        if n is not None and (not scroll or center(n)[1] < H * 0.78 or center(n) == last):
             x, y = center(n)
             shell(f"input tap {x} {y}")
             time.sleep(2)
             return True
+        last = n is not None and center(n)
         if scroll:
             scroll_down()
         time.sleep(1)
@@ -89,7 +90,7 @@ def open_link(path):
 
 def rows(sql):
     # the newest rows may still be in the write-ahead log; sqlite3 reads it from the same folder
-    return [r for r in shell(f"sqlite3 {DB} '{sql}'").strip().splitlines() if r]
+    return [r for r in shell(f"sqlite3 {DB} '{sql}' 2>&1").strip().splitlines() if r]
 
 
 adb("root")
@@ -131,7 +132,10 @@ need(tap("End and save"), "workout ended")
 need(tap("Save to log", scroll=True, tries=10), "workout saved to the log")
 time.sleep(4)
 
-tables = [t for t in rows("select name from sqlite_master where type=\"table\"") if "exercise_session_record" in t]
+# created on first use, and the folder differs between Android versions
+DB = shell("find /data/system_ce /data/misc_ce /data/data -name healthconnect.db 2>/dev/null").split("\n")[0].strip()
+print("database:", DB)
+tables = [t for t in rows("select name from sqlite_master") if "exercise" in t or "rror" in t]
 print("tables:", tables)
 need("exercise_session_record_table" in tables, "Health Connect database is readable")
 SELECT = "select title, exercise_type, (end_time-start_time)/1000 from exercise_session_record_table"
