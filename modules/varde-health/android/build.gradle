@@ -1,0 +1,23 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'no.cie.varde.health'
+version = '0.1.0'
+
+android {
+  namespace "no.cie.varde.health"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  // needs Android 8; the app supports 7, so see plugins/with-health-connect.js and the SDK check in the module
+  implementation 'androidx.health.connect:connect-client:1.1.0'
+}

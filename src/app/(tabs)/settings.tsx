@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
 import { EQUIP_ICON, EquipmentPresets } from '@/components/Pickers';
+import { HealthSettings } from '@/components/HealthSettings';
 import { WatchSettings } from '@/components/WatchSettings';
 import { Button, Card, Group, ListRow, Row, Screen, SelectSheet, SwitchRow, T, type IconName, type Option } from '@/components/ui';
 import { DISCIPLINES, EQUIPMENT } from '@/data/exercises';
@@ -88,6 +89,8 @@ export default function SettingsScreen() {
       </Group>
 
       <WatchSettings />
+
+      <HealthSettings />
 
       {SUPPORT_URL ? (
         <Card style={{ gap: 10, borderWidth: 1, borderColor: C.accentDim }}>

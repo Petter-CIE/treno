@@ -1,0 +1,33 @@
+name: iOS build check
+
+# Only checks that the iPhone version compiles (simulator, unsigned). It produces nothing to install.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/ios-check.yml', 'modules/varde-health/ios/**']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: xcodebuild -version
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Build for the simulator
+        working-directory: ios
+        run: |
+          set -o pipefail
+          ws=$(ls -d *.xcworkspace)
+          xcodebuild -workspace "$ws" -scheme "${ws%.xcworkspace}" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build | tee "$RUNNER_TEMP/build.log" | grep -E "error:|warning: .*Varde|BUILD|Compiling.*Varde" || { tail -80 "$RUNNER_TEMP/build.log"; exit 1; }
