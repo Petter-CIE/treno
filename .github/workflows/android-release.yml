@@ -2,11 +2,11 @@ name: Android release (Google Play)
 
 # Builds the signed .aab for Google Play, without an Expo account. Start it by hand: Actions -> Run workflow.
 # Secrets: VARDE_UPLOAD_KEY_B64 (PKCS12 upload key, base64) and VARDE_UPLOAD_KEY_PASSWORD.
-# A push that changes this file only tests the build with a throwaway key and uploads nothing.
+# The key is made with scripts/new-upload-key.ps1. A push that changes these files only tests the build with a throwaway key and uploads nothing.
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/android-release.yml']
+    paths: ['.github/workflows/android-release.yml', 'scripts/new-upload-key.ps1']
 
 permissions:
   contents: read
@@ -93,3 +93,24 @@ jobs:
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.p12"
+
+  key-script:
+    if: github.event_name == 'push'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create a key and open it with keytool
+        shell: powershell
+        run: |
+          Get-Content -Raw scripts/new-upload-key.ps1 | Invoke-Expression
+          $dir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'varde-klic'
+          $pass = [IO.File]::ReadAllText("$dir\github-heslo.txt")
+          [IO.File]::WriteAllBytes("$dir\copy.p12", [Convert]::FromBase64String([IO.File]::ReadAllText("$dir\github-klic.txt")))
+          $keytool = "$env:JAVA_HOME_21_X64\bin\keytool.exe"
+          $list = & $keytool -list -v -keystore "$dir\copy.p12" -storepass $pass
+          $list | Select-String 'Alias name|Entry type|SHA256:|Public Key'
+          $pem = & $keytool -printcert -file "$dir\upload_certificate.pem"
+          $a = ($list | Select-String 'SHA256: (.+)').Matches[0].Groups[1].Value
+          $b = ($pem | Select-String 'SHA256: (.+)').Matches[0].Groups[1].Value
+          if ($a -ne $b -or -not ($list -match 'PrivateKeyEntry')) { throw 'key and certificate do not match' }

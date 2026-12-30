@@ -7,7 +7,7 @@ Stav k 7. 11. 2026. ✅ hotovo · ⬜ zbývá (kdo)
 1. GitHub → **Actions** → **Android release (Google Play)** → **Run workflow** (větev `main`). Po dokončení dole v části **Artifacts** stáhnout zip a rozbalit z něj `.aab`.
 2. Play Console → Varde Fitness → **Test and release → Testing** → stopa, kde jsou testeři → **Create new release** → nahrát `.aab`, vložit poznámky z `store/release-notes/` → **Next** → **Start rollout**.
 
-Nahrávací klíč: tajné hodnoty `VARDE_UPLOAD_KEY_B64` a `VARDE_UPLOAD_KEY_PASSWORD` (Settings → Secrets and variables → Actions). Původní klíč z Expo se 30. 12. 2026 ztratil, nový musí nejdřív schválit Google (Play Console → Play app signing → **Request upload key reset**). Repozitář je veřejný: klíč ani heslo do něj nikdy nepatří.
+Nahrávací klíč (vytváří `scripts/new-upload-key.ps1` ve Windows): tajné hodnoty `VARDE_UPLOAD_KEY_B64` a `VARDE_UPLOAD_KEY_PASSWORD` (Settings → Secrets and variables → Actions). Původní klíč z Expo se 30. 12. 2026 ztratil, nový musí nejdřív schválit Google (Play Console → Play app signing → **Request upload key reset**). Repozitář je veřejný: klíč ani heslo do něj nikdy nepatří.
 
 ## 1. Název appky ✅
 **Varde Fitness** (norsky *varde* = kamenná mohyla, která ukazuje cestu). „Treno“ bylo v App Store obsazené.
