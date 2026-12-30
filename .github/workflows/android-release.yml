@@ -1,0 +1,116 @@
+name: Android release (Google Play)
+
+# Builds the signed .aab for Google Play, without an Expo account. Start it by hand: Actions -> Run workflow.
+# Secrets: VARDE_UPLOAD_KEY_B64 (PKCS12 upload key, base64) and VARDE_UPLOAD_KEY_PASSWORD.
+# The key is made with scripts/new-upload-key.ps1. A push that changes these files only tests the build with a throwaway key and uploads nothing.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/android-release.yml', 'scripts/new-upload-key.ps1']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Prepare the upload key
+        env:
+          KEY_B64: ${{ github.event_name == 'workflow_dispatch' && secrets.VARDE_UPLOAD_KEY_B64 || '' }}
+          KEY_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.VARDE_UPLOAD_KEY_PASSWORD || '' }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          store="$RUNNER_TEMP/upload.p12"
+          if [ "$EVENT" = workflow_dispatch ]; then
+            if [ -z "$KEY_B64" ] || [ -z "$KEY_PASSWORD" ]; then
+              echo "::error::Chybí tajné hodnoty VARDE_UPLOAD_KEY_B64 nebo VARDE_UPLOAD_KEY_PASSWORD (Settings, Secrets and variables, Actions)."
+              exit 1
+            fi
+            pass="$(printf %s "$KEY_PASSWORD" | tr -d ' \r\n\t')"
+            printf %s "$KEY_B64" | tr -d ' \r\n\t"' | base64 -d > "$store"
+          else
+            pass="$(openssl rand -hex 16)"
+            keytool -genkeypair -storetype PKCS12 -keystore "$store" -storepass "$pass" -alias throwaway \
+              -keyalg RSA -keysize 2048 -validity 1 -dname CN=throwaway
+          fi
+          echo "::add-mask::$pass"
+          alias="$(keytool -list -v -keystore "$store" -storepass "$pass" | sed -n 's/^Alias name: //p' | head -1)"
+          [ -n "$alias" ] || { echo "::error::Klíč nejde otevřít, zkontroluj obě tajné hodnoty."; exit 1; }
+          {
+            echo "KEY_STORE=$store"
+            echo "KEY_PASS=$pass"
+            echo "KEY_ALIAS=$alias"
+          } >> "$GITHUB_ENV"
+
+      # EAS counted from 1 and the watch app uses 1000000+, so phone builds from here start at 101.
+      - name: Set the version code
+        run: |
+          code=$((100 + GITHUB_RUN_NUMBER))
+          jq --argjson c "$code" '.expo.android.versionCode = $c' app.json > app.tmp && mv app.tmp app.json
+          echo "Varde Fitness $(jq -r .expo.version app.json), versionCode $code" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+
+      - name: Build the signed bundle
+        working-directory: android
+        run: |
+          ./gradlew bundleRelease \
+            -Pandroid.injected.signing.store.file="$KEY_STORE" \
+            -Pandroid.injected.signing.store.password="$KEY_PASS" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASS"
+
+      - name: Check that the bundle is signed with the upload key
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          aab="$RUNNER_TEMP/out/varde-fitness-$(jq -r .expo.version app.json).aab"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$aab"
+          want="$(keytool -list -v -keystore "$KEY_STORE" -storepass "$KEY_PASS" | sed -n 's/.*SHA256: //p' | head -1)"
+          got="$(keytool -printcert -jarfile "$aab" | sed -n 's/.*SHA256: //p' | head -1)"
+          echo "key:    $want"; echo "bundle: $got"
+          [ -n "$want" ] && [ "$want" = "$got" ]
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: varde-fitness-google-play-${{ github.run_number }}
+          path: ${{ runner.temp }}/out/*.aab
+          if-no-files-found: error
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.p12"
+
+  key-script:
+    if: github.event_name == 'push'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create a key and open it with keytool
+        shell: powershell
+        run: |
+          Get-Content -Raw scripts/new-upload-key.ps1 | Invoke-Expression
+          $dir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'varde-klic'
+          $pass = [IO.File]::ReadAllText("$dir\github-heslo.txt")
+          [IO.File]::WriteAllBytes("$dir\copy.p12", [Convert]::FromBase64String([IO.File]::ReadAllText("$dir\github-klic.txt")))
+          $keytool = "$env:JAVA_HOME_21_X64\bin\keytool.exe"
+          $list = & $keytool -list -v -keystore "$dir\copy.p12" -storepass $pass
+          $list | Select-String 'Alias name|Entry type|SHA256:|Public Key'
+          $pem = & $keytool -printcert -file "$dir\upload_certificate.pem"
+          $a = ($list | Select-String 'SHA256: (.+)').Matches[0].Groups[1].Value
+          $b = ($pem | Select-String 'SHA256: (.+)').Matches[0].Groups[1].Value
+          if ($a -ne $b -or -not ($list -match 'PrivateKeyEntry')) { throw 'key and certificate do not match' }
