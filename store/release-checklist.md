@@ -64,6 +64,17 @@ npx eas-cli@latest build --platform all --profile production
 3. App content: Privacy policy `https://cieas.no/varde/#privacy`, Ads: No, Data safety: podle `store/listing.md` (nepovinný účet, Delete account URL `https://cieas.no/varde/#delete-account`), Target audience 18+, Health: fitness, není zdravotnický prostředek.
 4. `npx eas-cli@latest submit --platform android` → Internal testing → Production.
 
+## 6b. Health Connect v Play Console ⬜ (Petter – před nahráním první verze, která ho obsahuje)
+1. Nahrát nový `web/varde/index.html` do složky `varde` na cieas.no (nový odstavec o zdravotních aplikacích). Zásady na webu musí být stejné jako ty, které otevírá Health Connect.
+2. Play Console → App content → **Health apps**: zaškrtnout **Activity and fitness**. Platí i pro uzavřené testování.
+3. Pokud formulář chce zdůvodnění oprávnění, vložit:
+   - `WRITE_EXERCISE`: `When the user turns on "Save workouts to Health Connect" in Settings, each workout finished in the app is saved to Health Connect (name, type, start, end), so the user can see it in the other health apps they use. Write only; the app does not read health data.`
+   - `WRITE_DISTANCE`: `If the user enters a distance for a run or another workout, it is saved to Health Connect together with that workout. Write only.`
+4. Data safety se nemění: data se ukládají jen v telefonu a k nám neodcházejí.
+5. V popisu aplikace musí být věta, že nejde o zdravotnický prostředek (je v `store/listing.md`).
+
+iPhone (až bude): na App ID `no.cie.varde` zapnout HealthKit a v App Privacy nechat údaje beze změny.
+
 ## 7. Po vydání
 - Vipps na podpůrné stránce.
 - Denní check-in (spánek, energie, nálada, jednoduché jídlo).
